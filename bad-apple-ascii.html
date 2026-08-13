@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bad Apple!! 影子戏 ASCII 字符画网页动画">
+<title>BAD APPLE!! ASCII</title>
+<style>
+  :root{
+    --red: #ff3b5c;
+    --red2: #ff6a8a;
+    --white: #f4f6ff;
+    --dim: #8b93ad;
+  }
+  *{ box-sizing: border-box; }
+  html, body{ margin: 0; min-height: 100%; }
+  body{
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    color: var(--white);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(120% 95% at 50% -10%, #1c0a12 0%, #0a0710 52%, #04060c 100%);
+  }
+
+  /* ---------- 飘浮的苹果装饰 ---------- */
+  .apples{
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .apples span{
+    position: absolute;
+    bottom: -36px;
+    opacity: .10;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp{
+    to{ transform: translateY(-110vh) rotate(24deg); }
+  }
+
+  /* ---------- 标题 ---------- */
+  .title{
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    margin: 28px 16px 0;
+  }
+  .title h1{
+    margin: 0;
+    font-size: clamp(2rem, 7vw, 3.4rem);
+    font-weight: 900;
+    letter-spacing: .1em;
+    background: linear-gradient(100deg, #fff 0%, #ffd9e0 28%, var(--red) 52%, #b45cff 82%, #fff 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(255, 59, 92, .55)) drop-shadow(0 0 46px rgba(180, 92, 255, .25));
+    animation: gradFlow 6s ease-in-out infinite alternate, flicker 4s steps(1) infinite;
+    white-space: nowrap;
+  }
+  .title .sub{
+    margin: 8px 0 0;
+    font-size: clamp(.95rem, 2.6vw, 1.25rem);
+    letter-spacing: .42em;
+    color: #d9aab8;
+    text-shadow: 0 0 14px rgba(255, 59, 92, .6);
+    text-indent: .42em;
+  }
+  @keyframes gradFlow{
+    from{ background-position: 0% 50%; }
+    to{ background-position: 100% 50%; }
+  }
+  @keyframes flicker{
+    0%, 100%{ opacity: 1; }
+    7%{ opacity: .86; }
+    8%{ opacity: 1; }
+    62%{ opacity: .93; }
+    63%{ opacity: 1; }
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage{
+    position: relative;
+    z-index: 2;
+    width: min(96vw, 960px);
+    margin: 18px 12px 6px;
+  }
+  .stage::before{
+    content: "";
+    position: absolute;
+    inset: -8%;
+    background: radial-gradient(closest-side, rgba(255, 59, 92, .22), rgba(255, 59, 92, .05) 55%, transparent 75%);
+    filter: blur(14px);
+    z-index: 0;
+    pointer-events: none;
+  }
+  #screen{
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 12px;
+    box-shadow: 0 0 50px rgba(255, 59, 92, .18), inset 0 0 80px rgba(0, 0, 0, .7);
+  }
+  .scanlines{
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: 12px;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px);
+    opacity: .5;
+  }
+
+  /* ---------- 开始遮罩 ---------- */
+  .poster{
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    border-radius: 12px;
+    background: rgba(3, 4, 9, .74);
+    backdrop-filter: blur(2px);
+    transition: opacity .45s;
+  }
+  .poster.hidden{
+    opacity: 0;
+    pointer-events: none;
+  }
+  .poster .big{
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 999px;
+    padding: 16px 34px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: #fff;
+    background: linear-gradient(180deg, rgba(255,59,92,.45), rgba(255,59,92,.12));
+    box-shadow: 0 0 32px rgba(255, 59, 92, .5);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .poster .big:hover{
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 0 48px rgba(255, 59, 92, .75);
+  }
+  .poster .big .tri{
+    color: #fff;
+    text-shadow: 0 0 10px rgba(255,255,255,.9);
+  }
+  .poster .msg{
+    margin: 0;
+    color: var(--dim);
+    font-size: .95rem;
+    letter-spacing: .06em;
+    text-align: center;
+    max-width: 86%;
+  }
+  .link-btn{
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
+    padding: 9px 20px;
+    font-size: .92rem;
+    color: #d9deee;
+    background: rgba(255, 255, 255, .06);
+    transition: background .15s;
+  }
+  .link-btn:hover{ background: rgba(255, 255, 255, .13); }
+  .spinner{
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    vertical-align: -5px;
+    border: 3px solid rgba(255,255,255,.18);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  #video{ display: none; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  /* ---------- 控制区 ---------- */
+  .controls{
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 12px 4px;
+  }
+  .btn{
+    cursor: pointer;
+    border: 1px solid rgba(255, 106, 138, .45);
+    border-radius: 999px;
+    padding: 9px 20px;
+    font-size: .95rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: #ffe9ee;
+    background: linear-gradient(180deg, rgba(255,59,92,.24), rgba(255,59,92,.08));
+    transition: transform .15s, box-shadow .15s, background .15s;
+  }
+  .btn:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 59, 92, .35);
+  }
+  .btn:active{ transform: translateY(0); }
+  .btn.playing{
+    background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+    border-color: rgba(255,255,255,.5);
+    box-shadow: 0 0 24px rgba(255, 255, 255, .25);
+  }
+  select, input[type=range]{
+    accent-color: var(--red);
+    font: inherit;
+  }
+  select{
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 999px;
+    padding: 8px 12px;
+    color: #e8ebf5;
+    background: #0b0d16;
+  }
+  .range-wrap{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--dim);
+    font-size: .88rem;
+  }
+  .range-wrap input{ width: 130px; }
+  .status{
+    position: relative;
+    z-index: 2;
+    margin: 2px 16px 26px;
+    color: var(--dim);
+    font-size: .88rem;
+    letter-spacing: .08em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .status b{ color: #e6c4cd; font-weight: 600; }
+  .hint{
+    position: relative;
+    z-index: 2;
+    margin: 0 16px 34px;
+    color: #5f6780;
+    font-size: .85rem;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="apples" aria-hidden="true">
+  <span style="left:5%;  font-size:22px; animation-duration:26s; animation-delay:-2s;">🍎</span>
+  <span style="left:14%; font-size:14px; animation-duration:31s; animation-delay:-11s;">🍏</span>
+  <span style="left:26%; font-size:18px; animation-duration:24s; animation-delay:-6s;">🍎</span>
+  <span style="left:39%; font-size:12px; animation-duration:33s; animation-delay:-18s;">🍎</span>
+  <span style="left:52%; font-size:20px; animation-duration:28s; animation-delay:-9s;">🍏</span>
+  <span style="left:63%; font-size:15px; animation-duration:36s; animation-delay:-3s;">🍎</span>
+  <span style="left:74%; font-size:24px; animation-duration:23s; animation-delay:-15s;">🍎</span>
+  <span style="left:85%; font-size:13px; animation-duration:30s; animation-delay:-7s;">🍏</span>
+  <span style="left:93%; font-size:19px; animation-duration:27s; animation-delay:-13s;">🍎</span>
+</div>
+
+<header class="title">
+  <h1>BAD APPLE!!</h1>
+  <p class="sub">ASCII 字符画 · 影子戏</p>
+</header>
+
+<main class="stage" id="stage">
+  <canvas id="screen" role="img" aria-label="Bad Apple 影子戏 ASCII 字符画动画"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="poster" id="poster">
+    <button type="button" class="big" id="startBtn"><span class="tri">▶</span> 开始播放</button>
+    <button type="button" class="link-btn" id="pickBtn">选择本地视频文件</button>
+    <input type="file" id="fileInput" accept="video/*" hidden>
+    <p class="msg" id="posterMsg"><span class="spinner"></span>&nbsp; 正在加载视频源…</p>
+  </div>
+</main>
+
+<div class="controls">
+  <button type="button" class="btn" id="playBtn">▶ 播放</button>
+  <button type="button" class="btn" id="restartBtn">↺ 重播</button>
+  <button type="button" class="btn" id="muteBtn">🔊 声音</button>
+  <button type="button" class="btn" id="fullBtn">⛶ 全屏</button>
+  <select id="paletteSel" aria-label="字符配色">
+    <option value="classic">经典黑白</option>
+    <option value="inverse">反色</option>
+    <option value="neon">霓虹</option>
+    <option value="matrix">矩阵绿</option>
+    <option value="blocks">实心块</option>
+  </select>
+  <label class="range-wrap">列数
+    <input type="range" id="colsRange" min="56" max="180" step="4">
+    <span id="colsLabel">120</span>
+  </label>
+  <label class="range-wrap">音量
+    <input type="range" id="volRange" min="0" max="100" value="75">
+  </label>
+</div>
+
+<p class="status" id="status">—</p>
+<p class="hint">快捷键：空格 播放/暂停 · M 静音 · R 重播 · F 全屏 · 也可以把视频文件拖进页面</p>
+
+<video id="video" crossorigin="anonymous" loop playsinline preload="auto">
+  <source src="badapple.mp4" type="video/mp4">
+  <source src="https://cdn.jsdelivr.net/gh/Felixoofed/badapple-frames@main/badapple.mp4" type="video/mp4">
+  <source src="https://raw.githubusercontent.com/Felixoofed/badapple-frames/main/badapple.mp4" type="video/mp4">
+</video>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video');
+  var stage = $('stage');
+  var canvas = $('screen');
+  var g = canvas.getContext('2d');
+  var off = document.createElement('canvas');
+  var og = off.getContext('2d', { willReadFrequently: true });
+  var poster = $('poster');
+  var startBtn = $('startBtn');
+  var posterMsg = $('posterMsg');
+  var pickBtn = $('pickBtn');
+  var fileInput = $('fileInput');
+  var playBtn = $('playBtn');
+  var restartBtn = $('restartBtn');
+  var muteBtn = $('muteBtn');
+  var fullBtn = $('fullBtn');
+  var paletteSel = $('paletteSel');
+  var colsRange = $('colsRange');
+  var colsLabel = $('colsLabel');
+  var volRange = $('volRange');
+  var statusEl = $('status');
+
+  var CHAR_ASPECT = 1.5;   // 字符格 高/宽
+  var CELL_W = 8;          // 每列的逻辑像素宽
+  var CELL_H = CELL_W * CHAR_ASPECT;
+  var cols = 120, rows = 60, dpr = 1;
+  var playing = false, userStarted = false, userMuted = false;
+  var needRedraw = true, lastDrawn = -1;
+  var frames = 0, fpsTime = performance.now(), fps = 0;
+  var sourceName = '连接中';
+
+  /* ---------- 配色方案 ---------- */
+  function lerpColor(l, stops) {
+    l = Math.max(0, Math.min(1, l));
+    for (var i = 1; i < stops.length; i++) {
+      if (l <= stops[i][0]) {
+        var a = stops[i - 1], b = stops[i];
+        var t = (l - a[0]) / (b[0] - a[0]);
+        var c = a[1], d = b[1];
+        return 'rgb(' + Math.round(c[0] + (d[0] - c[0]) * t) + ',' +
+          Math.round(c[1] + (d[1] - c[1]) * t) + ',' +
+          Math.round(c[2] + (d[2] - c[2]) * t) + ')';
+      }
+    }
+    var e = stops[stops.length - 1][1];
+    return 'rgb(' + e[0] + ',' + e[1] + ',' + e[2] + ')';
+  }
+
+  var PALETTES = {
+    classic: {
+      label: '经典黑白',
+      bg: '#000000',
+      ramp: ' .:-=+*#%@',
+      styleFor: function (l) {
+        var v = Math.round(215 + l * 40);
+        return 'rgb(' + v + ',' + v + ',' + v + ')';
+      }
+    },
+    inverse: {
+      label: '反色',
+      bg: '#f3f2ed',
+      ramp: '@%#*+=-:. ',
+      styleFor: function (l) {
+        var v = Math.round(28 + (1 - l) * 24);
+        return 'rgb(' + v + ',' + v + ',' + v + ')';
+      }
+    },
+    neon: {
+      label: '霓虹',
+      bg: '#04060c',
+      ramp: ' .:-=+*#%@',
+      styleFor: function (l) {
+        return lerpColor(l, [[0, [10, 14, 30]], [0.34, [0, 190, 220]], [0.72, [238, 250, 255]], [1, [255, 86, 178]]]);
+      }
+    },
+    matrix: {
+      label: '矩阵绿',
+      bg: '#020a04',
+      ramp: ' .:-=+*#%@',
+      styleFor: function (l) {
+        var v = Math.round(70 + l * 180);
+        return 'rgb(0,' + v + ',' + Math.round(v * 0.45) + ')';
+      }
+    },
+    blocks: {
+      label: '实心块',
+      bg: '#050507',
+      ramp: ' ░▒▓█',
+      styleFor: function (l) {
+        var v = Math.round(180 + l * 75);
+        return 'rgb(' + v + ',' + v + ',' + v + ')';
+      }
+    }
+  };
+  var pal = PALETTES.classic;
+  var styleCache = [];
+
+  function refreshStyleCache() {
+    styleCache.length = 0;
+    for (var i = 0; i <= 32; i++) styleCache.push(pal.styleFor(i / 32));
+  }
+  refreshStyleCache();
+
+  /* ---------- 画布尺寸 ---------- */
+  function applyMetrics() {
+    var vw = video.videoWidth || 4;
+    var vh = video.videoHeight || 3;
+    rows = Math.max(8, Math.round(cols * (vh / vw) / CHAR_ASPECT));
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(cols * CELL_W * dpr);
+    canvas.height = Math.round(rows * CELL_H * dpr);
+    canvas.style.aspectRatio = (cols * CELL_W) + ' / ' + (rows * CELL_H);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    colsLabel.textContent = cols;
+    needRedraw = true;
+  }
+
+  /* ---------- 逐帧转 ASCII ---------- */
+  function drawFrame() {
+    if (!video.videoWidth) return;
+    if (off.width !== cols) { off.width = cols; off.height = rows; }
+    og.imageSmoothingEnabled = true;
+    og.drawImage(video, 0, 0, cols, rows);
+    var data;
+    try { data = og.getImageData(0, 0, cols, rows).data; }
+    catch (e) { return; }
+
+    var cw = canvas.width / dpr, ch = canvas.height / dpr;
+    g.fillStyle = pal.bg;
+    g.fillRect(0, 0, cw, ch);
+    g.font = (CELL_H * 1.08) + 'px Consolas, "Courier New", monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+
+    var ramp = pal.ramp;
+    var cx = CELL_W / 2, cy = CELL_H / 2;
+    var i = 0;
+    for (var y = 0; y < rows; y++) {
+      var py = y * CELL_H + cy;
+      for (var x = 0; x < cols; x++) {
+        var lum = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+        i += 4;
+        var idx = Math.min(32, (lum * 32) | 0);
+        g.fillStyle = styleCache[idx];
+        g.fillText(ramp[Math.min(ramp.length - 1, (lum * ramp.length) | 0)], x * CELL_W + cx, py);
+      }
+    }
+    needRedraw = false;
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (video.readyState >= 2 && video.videoWidth) {
+      if (playing || needRedraw) {
+        if (needRedraw || video.currentTime !== lastDrawn) {
+          drawFrame();
+          lastDrawn = video.currentTime;
+        }
+      }
+    }
+    frames++;
+    if (now - fpsTime >= 500) {
+      fps = Math.round(frames * 1000 / (now - fpsTime));
+      frames = 0;
+      fpsTime = now;
+      var t = fmtTime(video.currentTime), d = fmtTime(video.duration);
+      statusEl.innerHTML = '<b>' + cols + ' × ' + rows + '</b> 字符 · <b>' + fps + '</b> FPS · ' +
+        (video.duration ? t + ' / ' + d : '--:--') + ' · ' + escapeHtml(sourceName);
+    }
+  }
+  requestAnimationFrame(loop);
+
+  function fmtTime(s) {
+    if (!isFinite(s) || s < 0) return '--:--';
+    s = Math.floor(s);
+    var m = Math.floor(s / 60), sec = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- 播放控制 ---------- */
+  function start() {
+    userStarted = true;
+    video.muted = userMuted || volRange.value == 0;
+    var p = video.play();
+    if (p && p.catch) {
+      p.catch(function () {
+        video.muted = true;
+        video.play().catch(function () {});
+        posterMsg.textContent = '浏览器拦截了带声音播放，已自动静音，可点击 🔊 开启声音。';
+      });
+    }
+  }
+  function toggle() {
+    if (video.paused) start();
+    else video.pause();
+  }
+  function restart() {
+    video.currentTime = 0;
+    start();
+  }
+
+  video.addEventListener('playing', function () {
+    playing = true;
+    if (userStarted) {
+      poster.classList.add('hidden');
+      playBtn.textContent = '❚❚ 暂停';
+      playBtn.classList.add('playing');
+    }
+  });
+  video.addEventListener('pause', function () {
+    playing = false;
+    playBtn.textContent = '▶ 播放';
+    playBtn.classList.remove('playing');
+  });
+  video.addEventListener('waiting', function () {
+    if (userStarted) statusEl.textContent = '缓冲中…';
+  });
+
+  /* ---------- 加载状态 ---------- */
+  var sources = Array.prototype.slice.call(video.querySelectorAll('source'));
+  var failedCount = 0;
+  sources.forEach(function (s) {
+    s.addEventListener('error', function () {
+      failedCount++;
+      if (failedCount >= sources.length) {
+        posterMsg.innerHTML = '在线视频源加载失败（可能没有网络）。<br>可以点击下方按钮选择本地视频文件，或把视频拖进页面。';
+        startBtn.style.display = 'none';
+      }
+    });
+  });
+  video.addEventListener('error', function () {
+    if (video.networkState === video.NETWORK_NO_SOURCE) {
+      posterMsg.innerHTML = '视频源不可用。<br>请选择本地视频文件，或把视频拖进页面。';
+      startBtn.style.display = 'none';
+    }
+  });
+  video.addEventListener('loadedmetadata', function () {
+    sourceName = '在线';
+    applyMetrics();
+    posterMsg.innerHTML = '视频已就绪，点击上方按钮开始（带声音）';
+    video.muted = true;
+    video.play().catch(function () {});
+  });
+  video.addEventListener('loadeddata', function () { applyMetrics(); });
+
+  /* ---------- 本地视频 ---------- */
+  function useLocalFile(f) {
+    if (!f || f.type.indexOf('video/') !== 0) return;
+    var url = URL.createObjectURL(f);
+    sourceName = '本地 · ' + f.name;
+    video.src = url;
+    video.load();
+    posterMsg.innerHTML = '本地视频已加载，点击开始播放';
+    startBtn.style.display = '';
+    start();
+  }
+  pickBtn.addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () {
+    useLocalFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+  ['dragover', 'drop'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) { e.preventDefault(); });
+  });
+  window.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) useLocalFile(f);
+  });
+
+  /* ---------- 按钮与设置 ---------- */
+  startBtn.addEventListener('click', start);
+  playBtn.addEventListener('click', toggle);
+  restartBtn.addEventListener('click', restart);
+  canvas.addEventListener('click', toggle);
+
+  muteBtn.addEventListener('click', function () {
+    video.muted = !video.muted;
+    userMuted = video.muted;
+    muteBtn.textContent = video.muted ? '🔇 静音' : '🔊 声音';
+    if (!video.muted && video.volume === 0) volRange.value = 75, video.volume = 0.75;
+  });
+  volRange.addEventListener('input', function () {
+    video.volume = volRange.value / 100;
+    video.muted = video.volume === 0;
+    userMuted = video.muted;
+    muteBtn.textContent = (video.muted || video.volume === 0) ? '🔇 静音' : '🔊 声音';
+  });
+
+  fullBtn.addEventListener('click', function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (stage.requestFullscreen) stage.requestFullscreen();
+  });
+
+  paletteSel.addEventListener('change', function () {
+    pal = PALETTES[paletteSel.value];
+    refreshStyleCache();
+    needRedraw = true;
+  });
+
+  colsRange.addEventListener('input', function () {
+    cols = parseInt(colsRange.value, 10);
+    applyMetrics();
+  });
+
+  window.addEventListener('keydown', function (e) {
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(tag)) return;
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); toggle(); }
+    else if (e.code === 'KeyM') { muteBtn.click(); }
+    else if (e.code === 'KeyR') { restart(); }
+    else if (e.code === 'KeyF') { fullBtn.click(); }
+  });
+
+  /* ---------- 初始化 ---------- */
+  var initCols = Math.max(56, Math.min(140, Math.round((Math.min(window.innerWidth - 24, 920)) / CELL_W)));
+  colsRange.value = initCols;
+  cols = initCols;
+  video.volume = 0.75;
+  applyMetrics();
+})();
+</script>
+</body>
+</html>
